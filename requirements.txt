@@ -1,0 +1,27 @@
+# Web framework
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+
+# Environment variables
+python-dotenv==1.0.1
+
+# Google Gemini
+google-generativeai==0.7.2
+
+# Text-to-Speech (Microsoft Edge Neural TTS - completely free)
+edge-tts==6.1.10
+
+# HTTP client for Pollinations.ai image downloads
+httpx==0.27.0
+
+# FFmpeg Python wrapper
+ffmpeg-python==0.2.0
+
+# Async task support
+anyio==4.4.0
+
+# File utilities
+aiofiles==23.2.1
+
+# Unique session IDs
+uuid==1.30
