@@ -6,7 +6,6 @@
 ## What This Does
 Takes a video topic → generates a full structured script via Gemini → auto-produces voiceovers (edge-tts) and images (Pollinations.ai) → lets you review/edit everything in a React dashboard → renders a final upload-ready MP4 with FFmpeg.
 
-**Cost: ₹0. Forever.**
 
 ---
 
@@ -21,9 +20,9 @@ Takes a video topic → generates a full structured script via Gemini → auto-p
   - Under System Variables → find `Path` → Edit → New → `C:\ffmpeg\bin`
 - Verify: open a new terminal and run `ffmpeg -version`
 
-### 2. Python 3.10+ (already installed)
-### 3. Node.js 18+ (already installed)
-### 4. Git (already installed)
+### 2. Python 3.10+ 
+### 3. Node.js 18+ 
+### 4. Git
 
 ---
 
