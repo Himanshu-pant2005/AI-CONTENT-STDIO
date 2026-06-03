@@ -103,49 +103,71 @@ def health_check():
 
 @app.post("/generate/script")
 async def generate_script(request: ScriptRequest, background_tasks: BackgroundTasks):
-    """
-    Phase 2: Call Gemini to produce a structured JSON scene array.
-    Then immediately kick off asset generation as a background task.
-    Returns session_id so the frontend can poll for progress.
-    """
-    # Import here to keep startup fast
-    from services.script_engine import generate_scene_script
-    from services.asset_pipeline import run_asset_pipeline
+    import traceback
+    import sys
 
-    # Create a new session folder
-    session_id = str(uuid.uuid4())
-    session_path = get_session_path(session_id)
-    session_path.mkdir(parents=True, exist_ok=True)
+    print("=" * 60, flush=True)
+    print("[DIAGNOSTIC] /generate/script HIT", flush=True)
+    print(f"[DIAGNOSTIC] Request: {request}", flush=True)
+    print("=" * 60, flush=True)
 
-    # Generate the structured script via Gemini
-    scenes = await generate_scene_script(
-        topic=request.topic,
-        duration_minutes=request.duration_minutes,
-        niche=request.niche,
-        style=request.style
-    )
+    try:
+        print("[DIAGNOSTIC] Step 1: Importing script_engine...", flush=True)
+        from services.script_engine import generate_scene_script
+        print("[DIAGNOSTIC] Step 1: OK", flush=True)
 
-    # Build initial session state
-    state = {
-        "session_id": session_id,
-        "topic": request.topic,
-        "niche": request.niche,
-        "style": request.style,
-        "status": "generating_assets",   # generating_assets | ready | rendering | done
-        "scenes": scenes,
-        "render_output": None
-    }
-    save_session(session_id, state)
+        print("[DIAGNOSTIC] Step 2: Importing asset_pipeline...", flush=True)
+        from services.asset_pipeline import run_asset_pipeline
+        print("[DIAGNOSTIC] Step 2: OK", flush=True)
 
-    # Kick off TTS + image generation in the background (non-blocking)
-    background_tasks.add_task(run_asset_pipeline, session_id, scenes, session_path)
+        print("[DIAGNOSTIC] Step 3: Creating session folder...", flush=True)
+        session_id = str(uuid.uuid4())
+        session_path = get_session_path(session_id)
+        session_path.mkdir(parents=True, exist_ok=True)
+        print(f"[DIAGNOSTIC] Step 3: OK — session_id={session_id}", flush=True)
 
-    return {
-        "session_id": session_id,
-        "scene_count": len(scenes),
-        "status": "generating_assets",
-        "message": "Script generated. Assets are being created in the background."
-    }
+        print("[DIAGNOSTIC] Step 4: Calling Gemini...", flush=True)
+        scenes = await generate_scene_script(
+            topic=request.topic,
+            duration_minutes=request.duration_minutes,
+            niche=request.niche,
+            style=request.style
+        )
+        print(f"[DIAGNOSTIC] Step 4: OK — {len(scenes)} scenes returned", flush=True)
+
+        print("[DIAGNOSTIC] Step 5: Saving session state...", flush=True)
+        state = {
+            "session_id": session_id,
+            "topic": request.topic,
+            "niche": request.niche,
+            "style": request.style,
+            "status": "generating_assets",
+            "scenes": scenes,
+            "render_output": None
+        }
+        save_session(session_id, state)
+        print("[DIAGNOSTIC] Step 5: OK", flush=True)
+
+        print("[DIAGNOSTIC] Step 6: Adding background task...", flush=True)
+        background_tasks.add_task(run_asset_pipeline, session_id, scenes, session_path)
+        print("[DIAGNOSTIC] Step 6: OK", flush=True)
+
+        print("[DIAGNOSTIC] ALL STEPS PASSED ✅", flush=True)
+        return {
+            "session_id": session_id,
+            "scene_count": len(scenes),
+            "status": "generating_assets",
+            "message": "Script generated. Assets are being created in the background."
+        }
+
+    except Exception as e:
+        print("=" * 60, flush=True)
+        print(f"[DIAGNOSTIC] ❌ EXCEPTION CAUGHT: {type(e).__name__}: {e}", flush=True)
+        print("[DIAGNOSTIC] FULL TRACEBACK:", flush=True)
+        traceback.print_exc(file=sys.stdout)
+        sys.stdout.flush()
+        print("=" * 60, flush=True)
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {str(e)}")
 
 
 @app.get("/session/{session_id}")
